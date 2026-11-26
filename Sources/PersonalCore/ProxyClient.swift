@@ -80,9 +80,7 @@ public actor ProxyClient {
         key: String,
         transport: any HTTPTransport = LocalHTTPTransport()) throws
     {
-        guard base.scheme == "http", base.host == "127.0.0.1", base.user == nil, base.password == nil,
-              base.query == nil, base.fragment == nil,
-              ["", "/"].contains(base.path) else { throw PersonalError.invalidURL }
+        guard ProxyConfiguration.validate(base.absoluteString) != nil else { throw PersonalError.invalidURL }
         guard !key.isEmpty else { throw PersonalError.missingCredential }
         self.base = base
         self.key = key

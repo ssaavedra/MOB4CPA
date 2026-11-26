@@ -3,8 +3,10 @@ import Foundation
 import PersonalCore
 
 // Launch Services starts the signed native executable. The existing kit launcher supplies its
-// environment on a single re-exec, without a credential file, Keychain prompt or secret in argv.
+// environment on a single re-exec, without a credential file or secret in argv. A key saved from
+// Settings lives in the Keychain and makes the relaunch unnecessary.
 if ProcessInfo.processInfo.environment["CLIPROXY_MANAGEMENT_KEY"] == nil,
+   ProxyKeychain().read(.managementKey) == nil,
    !CommandLine.arguments.contains("--history"),
    !CommandLine.arguments.contains("--antigravity"),
    !CommandLine.arguments.contains("--demo"),
@@ -23,9 +25,9 @@ if ProcessInfo.processInfo.environment["CLIPROXY_MANAGEMENT_KEY"] == nil,
     }
 }
 
-/// The proxy's loopback address. Proxyhub serves its dashboard there too, as admin over loopback.
+/// The proxy's address from Settings, the launcher or the loopback default. Proxyhub serves its dashboard there too.
 func proxyBaseURL() -> URL? {
-    URL(string: ProcessInfo.processInfo.environment["CODEXBAR_PERSONAL_PROXY_URL"] ?? "http://127.0.0.1:8317")
+    ProxyConfiguration.validate(ProxyConfiguration.resolve().url)
 }
 
 /// Proxyhub's account page, where saved limit resets are listed and redeemed.
@@ -38,8 +40,9 @@ func proxyAccountsURL() -> URL? {
 }
 
 func client() throws -> ProxyClient {
-    guard let base = proxyBaseURL() else { throw PersonalError.invalidURL }
-    return try ProxyClient(base: base, key: ProcessInfo.processInfo.environment["CLIPROXY_MANAGEMENT_KEY"] ?? "")
+    let configuration = ProxyConfiguration.resolve()
+    guard let base = ProxyConfiguration.validate(configuration.url) else { throw PersonalError.invalidURL }
+    return try ProxyClient(base: base, key: configuration.key)
 }
 
 if ["--probe", "--history", "--antigravity"].contains(where: CommandLine.arguments.contains) {

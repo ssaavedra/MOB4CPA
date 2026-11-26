@@ -32,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var exerciseWindow: DashboardController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApplication.shared.mainMenu = self.mainMenu()
         self.menu.delegate = self
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
@@ -46,11 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self.antigravityQuota = Demo.antigravity()
         } else {
             self.antigravity = AntigravityClient.locate().map { AntigravityClient(executable: $0) }
-            do {
-                self.proxy = try client()
-            } catch {
-                self.proxyError = error.localizedDescription
-            }
+            self.connectProxy()
         }
         self.refresh(force: true)
         self.scheduleTimer()
@@ -138,6 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.dashboard?.reload()
                 ResetReminders.shared.sync(snapshot)
             } catch {
+                guard !Task.isCancelled else { return }
                 self?.proxyError = L10n.tr("Could not update quotas.")
             }
             self?.dataChanged()
@@ -288,7 +286,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func addProxy(_ provider: Provider) {
         if let proxyError { self.heading(proxyError) }
         if self.proxy == nil,
-           !self.demo { self.heading(L10n.tr("Start the app through the launcher to reach the proxy.")) }
+           !self.demo, self.proxyError == nil { self.heading(L10n.tr("Set the proxy URL and management key in Settings.")) }
         guard let snapshot else { return }
         for key in ["7d", "fable", "5h"] {
             guard let pool = snapshot.pools.first(where: { $0.provider == provider && $0.key == key }) else {
@@ -403,8 +401,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func openDashboard() {
         if self.dashboard == nil {
             self.dashboard = DashboardController()
-            self.dashboard?.onClose = { [weak self] in self?.dashboard = nil }
+            self.dashboard?.onClose = { [weak self] in
+                self?.dashboard = nil
+                self?.updateActivationPolicy()
+            }
         }
+        self.updateActivationPolicy()
         self.dashboard?.showWindow(nil)
         NSApplication.shared.activate(ignoringOtherApps: true)
     }
@@ -421,17 +423,86 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSWorkspace.shared.open(url)
     }
 
+    /// Shown while a window is open, when the app is regular. Text fields also receive ⌘X/⌘C/⌘V/⌘A/⌘Z
+    /// only through these key equivalents, so the Edit menu matters even before it is visible.
+    private func mainMenu() -> NSMenu {
+        let app = NSMenu()
+        app.addItem(withTitle: L10n.tr("Settings…"), action: #selector(self.openSettings), keyEquivalent: ",")
+            .target = self
+        app.addItem(.separator())
+        app.addItem(withTitle: L10n.tr("Hide"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        app.addItem(.separator())
+        app.addItem(withTitle: L10n.tr("Quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+
+        let edit = NSMenu(title: L10n.tr("Edit"))
+        edit.addItem(withTitle: L10n.tr("Undo"), action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: L10n.tr("Redo"), action: Selector(("redo:")), keyEquivalent: "Z")
+        edit.addItem(.separator())
+        edit.addItem(withTitle: L10n.tr("Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: L10n.tr("Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: L10n.tr("Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: L10n.tr("Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+
+        let window = NSMenu(title: L10n.tr("Window"))
+        window.addItem(withTitle: L10n.tr("Minimize"), action: #selector(NSWindow.performMiniaturize(_:)),
+                       keyEquivalent: "m")
+        window.addItem(withTitle: L10n.tr("Close"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        NSApplication.shared.windowsMenu = window
+
+        let main = NSMenu()
+        for submenu in [app, edit, window] {
+            let item = NSMenuItem()
+            item.submenu = submenu
+            main.addItem(item)
+        }
+        return main
+    }
+
+    /// The app is a menu bar accessory, but while Settings or the history window is open it becomes a
+    /// regular app, with a Dock icon and a place in ⌘Tab, and returns to the menu bar when both close.
+    private func updateActivationPolicy() {
+        let policy: NSApplication.ActivationPolicy =
+            self.settingsWindow != nil || self.dashboard != nil ? .regular : .accessory
+        guard NSApplication.shared.activationPolicy() != policy else { return }
+        NSApplication.shared.setActivationPolicy(policy)
+    }
+
+    /// Builds the client from the current Keychain or launcher configuration.
+    private func connectProxy() {
+        do {
+            self.proxy = try client()
+            self.proxyError = nil
+        } catch {
+            self.proxy = nil
+            self.proxyError = error.localizedDescription
+        }
+    }
+
     @objc private func openSettings() {
         if self.settingsWindow == nil {
             let controller = SettingsController(settings: self.settings) { [weak self] provider in
                 self?.subtitle(provider) ?? ("", true)
             }
             controller.onChange = { [weak self] settings in self?.apply(settings) }
-            controller.onClose = { [weak self] in self?.settingsWindow = nil }
+            controller.onProxyChange = { [weak self] in
+                guard let self, !self.demo else { return }
+                // A read still running against the old address must not land after the switch.
+                self.refreshTask?.cancel()
+                self.refreshTask = nil
+                self.snapshot = nil
+                self.connectProxy()
+                self.dataChanged()
+                self.refresh(force: true)
+            }
+            controller.onClose = { [weak self] in
+                self?.settingsWindow = nil
+                self?.updateActivationPolicy()
+            }
             self.settingsWindow = controller
         }
+        self.updateActivationPolicy()
         self.settingsWindow?.showWindow(nil)
-        // Accessory apps are not activated by the menu click; bring the window forward explicitly.
+        // A menu click does not activate the app; bring the window forward explicitly.
         self.settingsWindow?.window?.orderFrontRegardless()
         NSApplication.shared.activate()
     }

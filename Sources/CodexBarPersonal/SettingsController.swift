@@ -1,10 +1,12 @@
 import AppKit
 import PersonalCore
 
-/// Provider visibility and order, plus what the menu bar shows. Every change applies immediately.
+/// Provider visibility and order, plus what the menu bar shows. Every change applies immediately,
+/// except the proxy address and key, which are checked and written to the Keychain on Save.
 @MainActor
 final class SettingsController: NSWindowController, NSWindowDelegate, NSTableViewDataSource, NSTableViewDelegate {
     var onChange: ((PersonalSettings) -> Void)?
+    var onProxyChange: (() -> Void)?
     var onClose: (() -> Void)?
     private var settings: PersonalSettings
     private let subtitle: (MenuProvider) -> (text: String, available: Bool)
@@ -14,6 +16,9 @@ final class SettingsController: NSWindowController, NSWindowDelegate, NSTableVie
     private let showIcon = NSSwitch()
     private let showBars = NSSwitch()
     private let refresh = NSPopUpButton()
+    private let proxyURL = NSTextField()
+    private let proxyKey = NSSecureTextField()
+    private let proxyStatus = NSTextField(labelWithString: "")
     private static let dragType = NSPasteboard.PasteboardType("dev.yuri.CodexBarPersonal.provider")
 
     init(settings: PersonalSettings, subtitle: @escaping (MenuProvider) -> (text: String, available: Bool)) {
@@ -84,16 +89,45 @@ final class SettingsController: NSWindowController, NSWindowDelegate, NSTableVie
             grid.row(at: row).yPlacement = .center
         }
 
+        let stored = ProxyConfiguration.resolve()
+        self.proxyURL.stringValue = stored.url
+        self.proxyURL.placeholderString = ProxyConfiguration.defaultURL
+        self.proxyKey.stringValue = stored.key
+        self.proxyKey.placeholderString = L10n.tr("Management key")
+        for field in [self.proxyURL, self.proxyKey] {
+            field.target = self
+            field.action = #selector(self.saveProxy)
+        }
+        self.proxyURL.setAccessibilityLabel(L10n.tr("Proxy URL"))
+        self.proxyKey.setAccessibilityLabel(L10n.tr("Management key"))
+        self.proxyStatus.font = .systemFont(ofSize: 11)
+        self.proxyStatus.lineBreakMode = .byTruncatingTail
+        let save = NSButton(title: L10n.tr("Save"), target: self, action: #selector(self.saveProxy))
+        save.bezelStyle = .push
+        let proxyGrid = NSGridView(views: [
+            [Self.label(L10n.tr("URL")), self.proxyURL],
+            [Self.label(L10n.tr("Key")), self.proxyKey],
+        ])
+        proxyGrid.column(at: 0).xPlacement = .leading
+        proxyGrid.rowSpacing = 8
+        proxyGrid.rowAlignment = .firstBaseline
+        let proxyActions = NSStackView(views: [self.proxyStatus, NSView(), save])
+        proxyActions.spacing = 8
+
         let stack = NSStackView(views: [
             Self.caption(L10n.tr("Show in menu · drag to reorder")),
             scroll,
             Self.caption(L10n.tr("Menu bar")),
             grid,
+            Self.caption(L10n.tr("Proxy · saved in the Keychain")),
+            proxyGrid,
+            proxyActions,
         ])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 8
         stack.setCustomSpacing(18, after: scroll)
+        stack.setCustomSpacing(18, after: grid)
         stack.edgeInsets = NSEdgeInsets(top: 18, left: 20, bottom: 20, right: 20)
         stack.translatesAutoresizingMaskIntoConstraints = false
         let content = NSView()
@@ -108,6 +142,9 @@ final class SettingsController: NSWindowController, NSWindowDelegate, NSTableVie
             scroll.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -40),
             scroll.heightAnchor.constraint(equalToConstant: rows * 44 + 12),
             grid.widthAnchor.constraint(equalTo: scroll.widthAnchor),
+            proxyGrid.widthAnchor.constraint(equalTo: scroll.widthAnchor),
+            proxyActions.widthAnchor.constraint(equalTo: scroll.widthAnchor),
+            self.proxyURL.widthAnchor.constraint(greaterThanOrEqualToConstant: 300),
             content.widthAnchor.constraint(equalToConstant: 460),
         ])
         // Size the window to its content so the grid rows do not stretch.
@@ -129,6 +166,31 @@ final class SettingsController: NSWindowController, NSWindowDelegate, NSTableVie
         self.settings.barPercent = BarPercent.allCases[max(0, self.barPercent.indexOfSelectedItem)]
         self.settings.refreshMinutes = PersonalSettings.refreshChoices[max(0, self.refresh.indexOfSelectedItem)]
         self.onChange?(self.settings)
+    }
+
+    @objc private func saveProxy() {
+        let url = self.proxyURL.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        let key = self.proxyKey.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let valid = ProxyConfiguration.validate(url) else {
+            return self.proxyStatus(PersonalError.invalidURL.localizedDescription, failed: true)
+        }
+        guard !key.isEmpty else {
+            return self.proxyStatus(PersonalError.missingCredential.localizedDescription, failed: true)
+        }
+        do {
+            try ProxyKeychain().save(ProxyConfiguration(url: valid.absoluteString, key: key))
+        } catch {
+            return self.proxyStatus(error.localizedDescription, failed: true)
+        }
+        self.proxyURL.stringValue = valid.absoluteString
+        self.proxyStatus(L10n.tr("Saved. Reconnecting…"), failed: false)
+        self.onProxyChange?()
+    }
+
+    private func proxyStatus(_ text: String, failed: Bool) {
+        self.proxyStatus.stringValue = text
+        self.proxyStatus.toolTip = text
+        self.proxyStatus.textColor = failed ? .systemRed : .secondaryLabelColor
     }
 
     @objc private func toggled(_ sender: NSSwitch) {

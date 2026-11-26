@@ -131,19 +131,19 @@ public struct QuotaSnapshot: Codable, Sendable {
 
 public enum PersonalError: LocalizedError, Sendable {
     case missingCredential, invalidURL, http(Int), invalidResponse, historyUnavailable, invalidHistory
-    case antigravityUnavailable, antigravityFailed
+    case antigravityUnavailable, antigravityFailed, keychainUnavailable
 
     public var errorDescription: String? {
         switch self {
-        case .missingCredential: L10n
-            .tr("Management credential unavailable. Start the app through the agent-kit launcher.")
-        case .invalidURL: L10n.tr("The proxy must use HTTP on 127.0.0.1.")
+        case .missingCredential: L10n.tr("Management key unavailable. Enter it in Settings.")
+        case .invalidURL: L10n.tr("The proxy URL must use HTTPS, or HTTP on 127.0.0.1.")
         case let .http(status): L10n.tr("Request unavailable (HTTP %ld).", status)
         case .invalidResponse: L10n.tr("The service returned incompatible data.")
         case .historyUnavailable: L10n.tr("Could not read the local proxy history.")
         case .invalidHistory: L10n.tr("The history contains incompatible data.")
         case .antigravityUnavailable: L10n.tr("agy not found. Install the Antigravity CLI.")
         case .antigravityFailed: L10n.tr("Antigravity did not respond. Run agy in Terminal to sign in again.")
+        case .keychainUnavailable: L10n.tr("Could not save to the Keychain.")
         }
     }
 }

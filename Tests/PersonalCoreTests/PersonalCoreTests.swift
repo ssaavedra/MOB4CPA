@@ -206,6 +206,29 @@ struct PersonalCoreTests {
         try expectThrows { try ProxyClient(
             base: require(URL(string: "http://127.0.0.1?secret=1")),
             key: "fixture") }
+        _ = try ProxyClient(base: require(URL(string: "https://hello.tail1234.ts.net:9877")), key: "fixture")
+    }
+
+    func `proxy urls need https off loopback and fall back from the keychain to the launcher`() throws {
+        for accepted in ["http://127.0.0.1:8317", "http://localhost:8317/", "https://hello.tail1234.ts.net:9877",
+                         " https://proxy.example "]
+        {
+            try expect(ProxyConfiguration.validate(accepted) != nil)
+        }
+        for rejected in ["http://hello.tail1234.ts.net:9877", "ftp://127.0.0.1", "https://user:pw@host",
+                         "https://host/path", "https://host?x=1", "127.0.0.1:8317", ""]
+        {
+            try expect(ProxyConfiguration.validate(rejected) == nil)
+        }
+        // A service with no items reads nothing, so the launcher's environment and then the default apply.
+        let empty = ProxyKeychain(service: "dev.yuri.CodexBarPersonal.checks.\(UUID().uuidString)")
+        let launcher = ProxyConfiguration.resolve(store: empty, environment: [
+            "CODEXBAR_PERSONAL_PROXY_URL": "https://hello.tail1234.ts.net:9877",
+            "CLIPROXY_MANAGEMENT_KEY": "fixture",
+        ])
+        try expect(launcher == ProxyConfiguration(url: "https://hello.tail1234.ts.net:9877", key: "fixture"))
+        try expect(ProxyConfiguration.resolve(store: empty, environment: [:])
+            == ProxyConfiguration(url: ProxyConfiguration.defaultURL, key: ""))
     }
 
     func `antigravity converts remaining fractions and keeps model extras out of the headline`() throws {
@@ -591,6 +614,8 @@ struct PersonalCoreCheckRunner {
             try await checks
                 .`client preserves partial account errors and rejects credential destinations outside loopback`()
             print("PASS client preserves partial account errors and rejects credential destinations outside loopback")
+            try checks.`proxy urls need https off loopback and fall back from the keychain to the launcher`()
+            print("PASS proxy urls need https off loopback and fall back from the keychain to the launcher")
             try checks.`antigravity converts remaining fractions and keeps model extras out of the headline`()
             print("PASS antigravity converts remaining fractions and keeps model extras out of the headline")
             try await checks.`antigravity runs agy with private home blocked browser and bounded time`()

@@ -47,16 +47,19 @@ bash Scripts/package.sh
 open '.build/app/CodexBar Personal.app'
 ```
 
-The app reads the proxy management key from `CLIPROXY_MANAGEMENT_KEY` in its
-environment. When the variable is missing, it relaunches itself once through the
-author's secret launcher at `~/Projects/agent-kit/scripts/with-env`, if present;
-otherwise the menu shows a credential error. Credentials are never written to the
-application bundle, preferences, diagnostics, or command line.
+Set the proxy URL and management key under **Settings → Proxy** and press Save.
+Both are stored in the login Keychain (service `dev.yuri.CodexBarPersonal.proxy`,
+this Mac only) and the app reconnects right away. The URL is a bare origin, such as
+`http://127.0.0.1:8317` or `https://hello.tail1234.ts.net:9877`; plain HTTP is
+accepted only on loopback, so the key never crosses a network unencrypted.
 
-The management API must be on HTTP loopback, by default `127.0.0.1:8317`.
-`CODEXBAR_PERSONAL_PROXY_URL` can select another loopback port. Redirects are
-rejected. The app reads quotas through the proxy's upstream GET bridge; it does
-not generate model responses or refresh credentials.
+Anything not set in the Keychain falls back to `CODEXBAR_PERSONAL_PROXY_URL` and
+`CLIPROXY_MANAGEMENT_KEY` in the environment, then to `http://127.0.0.1:8317`.
+When no key is in either, the app relaunches itself once through the author's
+secret launcher at `~/Projects/agent-kit/scripts/with-env`, if present. Credentials
+are never written to the application bundle, preferences, diagnostics, or command
+line. Redirects are rejected. The app reads quotas through the proxy's upstream
+GET bridge; it does not generate model responses or refresh credentials.
 
 ## Languages
 
