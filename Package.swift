@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "CodexBarPersonal",
+    name: "MOB4CPA",
     defaultLocalization: "en",
     platforms: [.macOS(.v14)],
-    products: [.executable(name: "CodexBarPersonal", targets: ["CodexBarPersonal"])],
+    products: [.executable(name: "MOB4CPA", targets: ["MOB4CPA"])],
     targets: [
         .target(name: "PersonalCore", resources: [.process("Resources")], linkerSettings: [.linkedLibrary("sqlite3")]),
-        .executableTarget(name: "CodexBarPersonal", dependencies: ["PersonalCore"]),
+        .executableTarget(name: "MOB4CPA", dependencies: ["PersonalCore"]),
         .executableTarget(name: "PersonalCoreChecks", dependencies: ["PersonalCore"], path: "Tests/PersonalCoreTests"),
     ])

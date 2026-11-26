@@ -94,7 +94,7 @@ public actor AntigravityClient {
 
     private func load() async throws -> AntigravityQuota {
         let manager = FileManager.default
-        let root = manager.temporaryDirectory.appendingPathComponent("codexbar-personal-agy-\(UUID().uuidString)")
+        let root = manager.temporaryDirectory.appendingPathComponent("mob4cpa-agy-\(UUID().uuidString)")
         let home = root.appendingPathComponent("home")
         let work = root.appendingPathComponent("work")
         let bin = root.appendingPathComponent("bin")

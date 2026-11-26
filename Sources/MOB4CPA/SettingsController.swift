@@ -19,7 +19,7 @@ final class SettingsController: NSWindowController, NSWindowDelegate, NSTableVie
     private let proxyURL = NSTextField()
     private let proxyKey = NSSecureTextField()
     private let proxyStatus = NSTextField(labelWithString: "")
-    private static let dragType = NSPasteboard.PasteboardType("dev.yuri.CodexBarPersonal.provider")
+    private static let dragType = NSPasteboard.PasteboardType("eu.ssaavedra.utils.oss.mob4cpa.provider")
 
     init(settings: PersonalSettings, subtitle: @escaping (MenuProvider) -> (text: String, available: Bool)) {
         self.settings = settings

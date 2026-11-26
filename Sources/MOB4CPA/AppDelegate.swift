@@ -9,7 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let gridItem = NSMenuItem()
     /// `--demo` shows fictional quotas for screenshots, with its own preferences and no network or agy.
     private let demo = CommandLine.arguments.contains("--demo")
-    private lazy var defaults = self.demo ? UserDefaults(suiteName: "dev.yuri.CodexBarPersonal.demo") ?? .standard
+    private lazy var defaults = self.demo ? UserDefaults(suiteName: "eu.ssaavedra.utils.oss.mob4cpa.demo") ?? .standard
         : .standard
     private lazy var settings = PersonalSettings.load(from: self.defaults)
     private var menuOpen = false
@@ -32,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var exerciseWindow: DashboardController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if !self.demo { Self.migrateLegacyStorage() }
         NSApplication.shared.mainMenu = self.mainMenu()
         self.menu.delegate = self
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -200,9 +201,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             .compactMap(\.self).joined(separator: " · ")
         button.toolTip = provider
             .map { "\($0.title) · \(windows.isEmpty ? L10n.tr("no data") : L10n.tr("%@ used", windows))" }
-            ?? "CodexBar Personal"
+            ?? "MOB4CPA"
         button.toolTip? += stale ? " · \(L10n.tr("update pending"))" : ""
         button.setAccessibilityLabel(button.toolTip)
+    }
+
+    /// Before the rename to MOB4CPA the app was `dev.yuri.CodexBarPersonal`. Its preferences and Keychain
+    /// items are copied once, when the new domain and service are still empty; the originals stay put.
+    private static func migrateLegacyStorage() {
+        if let domain = Bundle.main.bundleIdentifier,
+           UserDefaults.standard.persistentDomain(forName: domain)?.isEmpty ?? true,
+           let legacy = UserDefaults.standard.persistentDomain(forName: "dev.yuri.CodexBarPersonal"),
+           !legacy.isEmpty
+        {
+            UserDefaults.standard.setPersistentDomain(legacy, forName: domain)
+        }
+        ProxyKeychain().migrateLegacy()
     }
 
     // MARK: Menu

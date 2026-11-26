@@ -35,7 +35,8 @@ public struct ProxyConfiguration: Equatable, Sendable {
         environment: [String: String] = ProcessInfo.processInfo.environment) -> Self
     {
         Self(
-            url: store.read(.url) ?? environment["CODEXBAR_PERSONAL_PROXY_URL"] ?? Self.defaultURL,
+            url: store.read(.url) ?? environment["MOB4CPA_PROXY_URL"]
+                ?? environment["CODEXBAR_PERSONAL_PROXY_URL"] ?? Self.defaultURL,
             key: store.read(.managementKey) ?? environment["CLIPROXY_MANAGEMENT_KEY"] ?? "")
     }
 }
@@ -46,10 +47,22 @@ public struct ProxyKeychain: Sendable {
         case url = "proxyURL", managementKey
     }
 
+    /// The service used before the rename to MOB4CPA, read once by `migrateLegacy()`.
+    public static let legacyService = "dev.yuri.CodexBarPersonal.proxy"
+
     private let service: String
 
-    public init(service: String = "dev.yuri.CodexBarPersonal.proxy") {
+    public init(service: String = "eu.ssaavedra.utils.oss.mob4cpa.proxy") {
         self.service = service
+    }
+
+    /// Copies the proxy URL and key saved under the pre-rename service, when this service holds neither.
+    /// The legacy items are left in place so the original app keeps working.
+    public func migrateLegacy(from legacy: ProxyKeychain = ProxyKeychain(service: Self.legacyService)) {
+        guard self.read(.url) == nil, self.read(.managementKey) == nil else { return }
+        for item in [Item.url, .managementKey] {
+            if let value = legacy.read(item) { try? self.write(item, value) }
+        }
     }
 
     public func read(_ item: Item) -> String? {
@@ -75,7 +88,7 @@ public struct ProxyKeychain: Sendable {
             var attributes = self.query(item)
             attributes[kSecValueData] = data
             attributes[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            attributes[kSecAttrLabel] = "CodexBar Personal proxy"
+            attributes[kSecAttrLabel] = "MOB4CPA proxy"
             guard SecItemAdd(attributes as CFDictionary, nil) == errSecSuccess else {
                 throw PersonalError.keychainUnavailable
             }

@@ -27,7 +27,7 @@ final class DashboardController: NSWindowController, NSWindowDelegate, NSTableVi
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
             defer: false)
-        window.title = "CodexBar Personal · " + L10n.tr("Proxy history")
+        window.title = "MOB4CPA · " + L10n.tr("Proxy history")
         window.minSize = NSSize(width: 690, height: 540)
         window.isReleasedWhenClosed = false
         window.center()

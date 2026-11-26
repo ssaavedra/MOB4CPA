@@ -48,7 +48,7 @@ public struct PriceBook: Sendable, Decodable {
 
     public static func bundled() throws -> Self {
         let packaged = Bundle.main.resourceURL?
-            .appendingPathComponent("CodexBarPersonal_PersonalCore.bundle/pricing.json")
+            .appendingPathComponent("MOB4CPA_PersonalCore.bundle/pricing.json")
         let url = packaged.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
             ?? Bundle.module.url(forResource: "pricing", withExtension: "json")
         guard let url

@@ -50,7 +50,7 @@ def reference():
 
 before = reference()
 started = time.monotonic()
-command = [str(root / ".build/release/CodexBarPersonal"), "--history"]
+command = [str(root / ".build/release/MOB4CPA"), "--history"]
 if args.quotas:
     command = [str(Path.home() / "Projects/agent-kit/scripts/with-env")] + command + ["--probe"]
 run = subprocess.run(command, capture_output=True, text=True, check=True, timeout=120)

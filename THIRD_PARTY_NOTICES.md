@@ -1,5 +1,13 @@
 # Third-party notices
 
+## CodexBar Personal
+
+MOB4CPA is a fork of [CodexBar Personal](https://github.com/Yclpaiva/codexbar-personal)
+by Yclpaiva (Copyright (c) 2026 Yclpaiva), used under the MIT license. That
+copyright notice is kept in `LICENSE`, together with the permission notice.
+
+## CodexBar
+
 The provider icons in `Sources/PersonalCore/Resources/ProviderIcon-*.svg` come from
 [CodexBar](https://github.com/steipete/CodexBar) and are used under its MIT license,
 reproduced below. Claude, Codex and Antigravity names and marks belong to their owners.

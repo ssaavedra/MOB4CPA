@@ -221,9 +221,9 @@ struct PersonalCoreTests {
             try expect(ProxyConfiguration.validate(rejected) == nil)
         }
         // A service with no items reads nothing, so the launcher's environment and then the default apply.
-        let empty = ProxyKeychain(service: "dev.yuri.CodexBarPersonal.checks.\(UUID().uuidString)")
+        let empty = ProxyKeychain(service: "eu.ssaavedra.utils.oss.mob4cpa.checks.\(UUID().uuidString)")
         let launcher = ProxyConfiguration.resolve(store: empty, environment: [
-            "CODEXBAR_PERSONAL_PROXY_URL": "https://hello.tail1234.ts.net:9877",
+            "MOB4CPA_PROXY_URL": "https://hello.tail1234.ts.net:9877",
             "CLIPROXY_MANAGEMENT_KEY": "fixture",
         ])
         try expect(launcher == ProxyConfiguration(url: "https://hello.tail1234.ts.net:9877", key: "fixture"))

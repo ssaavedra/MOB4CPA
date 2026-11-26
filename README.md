@@ -1,4 +1,4 @@
-# CodexBar Personal
+# macOS Bar 4 CLIProxyAPI (MOB4CPA)
 
 A small macOS menu bar app for a local CLIProxyAPI-compatible proxy pool (such
 as CLIProxyAPI, Taproot, or its fork Proxyhub). It displays Claude and Codex quotas, per-account
@@ -10,6 +10,10 @@ It is a personal, lightweight companion to [CodexBar](https://github.com/steipet
 a separate AppKit executable with no third-party dependencies, WebViews,
 transcript scanner, plugin interpreter, widget, or background cost-history
 ingestion. It can run alongside CodexBar without touching its data.
+
+MOB4CPA is a fork of [CodexBar Personal](https://github.com/Yclpaiva/codexbar-personal)
+by [Yclpaiva](https://github.com/Yclpaiva), who wrote the original app this
+project builds on.
 
 ## Preview
 
@@ -44,16 +48,17 @@ builds with Apple's Command Line Tools; full Xcode is not required.
 ```sh
 cd codexbar-personal
 bash Scripts/package.sh
-open '.build/app/CodexBar Personal.app'
+open '.build/app/MOB4CPA.app'
 ```
 
 Set the proxy URL and management key under **Settings → Proxy** and press Save.
-Both are stored in the login Keychain (service `dev.yuri.CodexBarPersonal.proxy`,
+Both are stored in the login Keychain (service `eu.ssaavedra.utils.oss.mob4cpa.proxy`,
 this Mac only) and the app reconnects right away. The URL is a bare origin, such as
 `http://127.0.0.1:8317` or `https://hello.tail1234.ts.net:9877`; plain HTTP is
 accepted only on loopback, so the key never crosses a network unencrypted.
 
-Anything not set in the Keychain falls back to `CODEXBAR_PERSONAL_PROXY_URL` and
+Anything not set in the Keychain falls back to `MOB4CPA_PROXY_URL` (or the older
+`CODEXBAR_PERSONAL_PROXY_URL`) and
 `CLIPROXY_MANAGEMENT_KEY` in the environment, then to `http://127.0.0.1:8317`.
 When no key is in either, the app relaunches itself once through the author's
 secret launcher at `~/Projects/agent-kit/scripts/with-env`, if present. Credentials
@@ -71,7 +76,7 @@ translation changes its format specifiers. To try another language without
 changing the system:
 
 ```sh
-open -n '.build/app/CodexBar Personal.app' --args -AppleLanguages '(pt-BR)'
+open -n '.build/app/MOB4CPA.app' --args -AppleLanguages '(pt-BR)'
 ```
 
 ## Menu and settings
@@ -122,10 +127,10 @@ entirely. Turning a provider back on refreshes it at once. `--settings` opens th
 
 `--demo` replaces live data with fictional accounts and quotas, makes no proxy
 or `agy` calls, and keeps its preferences in a separate
-`dev.yuri.CodexBarPersonal.demo` domain. It is meant for screenshots:
+`eu.ssaavedra.utils.oss.mob4cpa.demo` domain. It is meant for screenshots:
 
 ```sh
-open -n '.build/app/CodexBar Personal.app' --args --demo
+open -n '.build/app/MOB4CPA.app' --args --demo
 ```
 
 ## Behavior and resource limits
@@ -212,9 +217,9 @@ review. No native history source is modified.
 
 ```sh
 swift run -c release --jobs 2 PersonalCoreChecks
-.build/release/CodexBarPersonal --history
-.build/release/CodexBarPersonal --antigravity
-~/Projects/agent-kit/scripts/with-env .build/release/CodexBarPersonal --probe --history
+.build/release/MOB4CPA --history
+.build/release/MOB4CPA --antigravity
+~/Projects/agent-kit/scripts/with-env .build/release/MOB4CPA --probe --history
 python3 Scripts/verify-integration.py --quotas
 python3 Scripts/test-measure-resources.py
 ```
@@ -245,12 +250,26 @@ opens the visible dashboard at launch.
 
 ## Installation and rollback
 
-The candidate uses bundle identifier `dev.yuri.CodexBarPersonal` and can live
-alongside the original app in `~/Applications/CodexBar Personal.app`. It does
+The app uses bundle identifier `eu.ssaavedra.utils.oss.mob4cpa` and can live
+alongside the original app in `~/Applications/MOB4CPA.app`. It does
 not replace `/Applications/CodexBar.app` or change login items. To stop it, use
 Quit in its menu; the original app and all existing data remain available.
 
+Upgrading from CodexBar Personal (`dev.yuri.CodexBarPersonal`): on its first
+launch MOB4CPA copies the old preferences and the proxy URL and key from the old
+Keychain service, if its own are still empty. macOS may ask once to allow access
+to the old Keychain items. The old copies are left untouched.
+
+## Credits
+
+- [CodexBar Personal](https://github.com/Yclpaiva/codexbar-personal) by
+  Yclpaiva: the original app MOB4CPA is forked from, used under its MIT license.
+- [CodexBar](https://github.com/steipete/CodexBar) by Peter Steinberger: the
+  app CodexBar Personal was made as a companion to, and the source of the
+  provider icons, used under its MIT license.
+
 ## License
 
-MIT; see `LICENSE`. Provider icons come from CodexBar under its MIT license; see
+MIT; see `LICENSE`, which keeps Yclpaiva's copyright for CodexBar Personal.
+Provider icons come from CodexBar under its MIT license; see
 `THIRD_PARTY_NOTICES.md`.

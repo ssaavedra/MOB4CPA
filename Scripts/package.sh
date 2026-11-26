@@ -5,23 +5,23 @@ task_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$task_root"
 swift build -c release --jobs 2
 build_root="$(swift build -c release --show-bin-path)"
-app="$task_root/.build/app/CodexBar Personal.app"
+app="$task_root/.build/app/MOB4CPA.app"
 if [[ -d "$app" ]]; then rm -rf "$app"; fi
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp "$build_root/CodexBarPersonal" "$app/Contents/MacOS/CodexBarPersonal"
+cp "$build_root/MOB4CPA" "$app/Contents/MacOS/MOB4CPA"
 for resources in "$build_root"/*.bundle; do
   [[ -d "$resources" ]] || continue
   ditto "$resources" "$app/Contents/Resources/$(basename "$resources")"
 done
-chmod +x "$app/Contents/MacOS/CodexBarPersonal"
+chmod +x "$app/Contents/MacOS/MOB4CPA"
 cat > "$app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleIdentifier</key><string>dev.yuri.CodexBarPersonal</string>
-<key>CFBundleExecutable</key><string>CodexBarPersonal</string>
-<key>CFBundleName</key><string>CodexBar Personal</string>
-<key>CFBundleDisplayName</key><string>CodexBar Personal</string>
+<key>CFBundleIdentifier</key><string>eu.ssaavedra.utils.oss.mob4cpa</string>
+<key>CFBundleExecutable</key><string>MOB4CPA</string>
+<key>CFBundleName</key><string>MOB4CPA</string>
+<key>CFBundleDisplayName</key><string>macOS Bar 4 CLIProxyAPI</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleDevelopmentRegion</key><string>en</string>
 <key>CFBundleLocalizations</key><array><string>en</string><string>pt-BR</string></array>
@@ -32,7 +32,7 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST
-codesign --force --sign - "$app/Contents/MacOS/CodexBarPersonal"
+codesign --force --sign - "$app/Contents/MacOS/MOB4CPA"
 codesign --force --deep --sign - "$app"
 codesign --verify --deep --strict "$app"
 printf '%s\n' "$app"

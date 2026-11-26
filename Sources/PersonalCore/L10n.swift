@@ -4,7 +4,7 @@ import Foundation
 /// language order in System Settings and falls back to English.
 public enum L10n {
     static let bundle: Bundle = {
-        let packaged = Bundle.main.resourceURL?.appendingPathComponent("CodexBarPersonal_PersonalCore.bundle")
+        let packaged = Bundle.main.resourceURL?.appendingPathComponent("MOB4CPA_PersonalCore.bundle")
         return packaged.flatMap(Bundle.init(url:)) ?? Bundle.module
     }()
 

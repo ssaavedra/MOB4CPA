@@ -204,7 +204,7 @@ public actor ProxyClient {
         request.httpBody = body
         request.setValue("Bearer \(self.key)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("CodexBarPersonal/0.1", forHTTPHeaderField: "User-Agent")
+        request.setValue("MOB4CPA/0.1", forHTTPHeaderField: "User-Agent")
         let response = try await self.transport.response(to: request)
         guard (200..<300).contains(response.status) else { throw PersonalError.http(response.status) }
         return response.data

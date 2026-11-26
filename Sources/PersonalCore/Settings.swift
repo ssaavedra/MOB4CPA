@@ -199,7 +199,7 @@ extension MenuProvider {
     public var iconURL: URL? {
         let name = "ProviderIcon-\(self.rawValue)"
         let packaged = Bundle.main.resourceURL?
-            .appendingPathComponent("CodexBarPersonal_PersonalCore.bundle/\(name).svg")
+            .appendingPathComponent("MOB4CPA_PersonalCore.bundle/\(name).svg")
         return packaged.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
             ?? Bundle.module.url(forResource: name, withExtension: "svg")
     }
